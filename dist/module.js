@@ -1,5 +1,27 @@
 Hooks.once("item-piles-ready", async () => {
 
+    // dnd5e's `system.contents` and `system.allContainedItems` cover embedded, world and compendium containers, and are
+    // Promises for compendium ones. TRANSFER uses `allContainedItems` so that items inside nested containers move too.
+    const containerHandlers = {
+        [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.HAS_CURRENCY]: true,
+        [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.CONTENTS]: ({ item }) => {
+            const contents = item?.system?.contents;
+            if (!contents || contents instanceof Promise) return [];
+            return Array.from(contents);
+        },
+        [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.TRANSFER]: ({ item, items, raw = false } = {}) => {
+            const push = (contents) => {
+                for (const containedItem of contents ?? []) {
+                    items.push(raw ? containedItem : containedItem.toObject());
+                }
+                return items;
+            };
+            const contents = item?.system?.allContainedItems;
+            if (contents instanceof Promise) return contents.then(push);
+            return push(contents);
+        }
+    };
+
 	const baseConfig = {
 		// These keys and setting are unlikely to ever change
 
@@ -241,17 +263,7 @@ Hooks.once("item-piles-ready", async () => {
 				},
 				[game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.IS_CONTAINED_PATH]: "system.container"
 			},
-			"container": {
-				[game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.HAS_CURRENCY]: true,
-				[game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.CONTENTS]: ({ item }) => {
-					return item.system.contents;
-				},
-				[game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.TRANSFER]: ({ item, items, raw = false } = {}) => {
-					for (const containedItem of item.system.contents) {
-						items.push(raw ? containedItem : containedItem.toObject());
-					}
-				}
-			}
+			"container": containerHandlers
 		},
 
 		"ITEM_COST_TRANSFORMER": (item, currencies) => {
@@ -365,22 +377,7 @@ Hooks.once("item-piles-ready", async () => {
                     },
                     [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.IS_CONTAINED_PATH]: "system.container"
                 },
-                "container": {
-                    [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.HAS_CURRENCY]: true,
-                    [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.CONTENTS]: ({ item }) => {
-                        if(!item.parent) return [];
-                        return item.parent.items.filter(i => i.system.container === item.id);
-                    },
-                    [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.TRANSFER]: ({ item, items, raw = false } = {}) => {
-                        if(!item.parent) return items;
-                        return [
-                            ...items,
-                            ...item.parent.items
-                                .filter(i => i.system.container === item.id)
-                                .map(i => raw ? i : i.toObject())
-                        ]
-                    }
-                }
+                "container": containerHandlers
             },
         }
 	}
