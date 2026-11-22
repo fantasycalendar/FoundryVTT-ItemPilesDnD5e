@@ -26,8 +26,8 @@
         "type": "module",
         "manifest": "https://github.com/fantasycalendar/FoundryVTT-ItemPiles/releases/latest/download/module.json",
         "compatibility": {
-          "minimum": "3.2.7",
-          "verified": "3.2.7"
+          "minimum": "3.3.5",
+          "verified": "3.3.5"
         }
       }
     ]

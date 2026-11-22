@@ -1,5 +1,23 @@
 Hooks.once("item-piles-ready", async () => {
 
+    const itemTransformer = async (itemData) => {
+        ["equipped", "proficient", "prepared"].forEach(key => {
+            if (itemData?.system?.[key] !== undefined) {
+                delete itemData.system[key];
+            }
+        });
+        foundry.utils.setProperty(itemData, "system.attunement", itemData?.system?.attunement ?? "");
+        foundry.utils.setProperty(itemData, "system.attuned", false);
+        if (itemData.type === "spell") {
+            try {
+                const scroll = await Item.implementation.createScrollFromSpell(itemData);
+                itemData = scroll.toObject();
+            } catch (err) {
+            }
+        }
+        return itemData;
+    };
+
     // dnd5e's `system.contents` and `system.allContainedItems` cover embedded, world and compendium containers, and are
     // Promises for compendium ones. TRANSFER uses `allContainedItems` so that items inside nested containers move too.
     const containerHandlers = {
@@ -333,25 +351,18 @@ Hooks.once("item-piles-ready", async () => {
 					"filters": "natural"
 				}
 			],
+            "ITEM_TRANSFORMER": itemTransformer,
 
-			// This function is an optional system handler that specifically transforms an item when it is added to actors
-			"ITEM_TRANSFORMER": async (itemData) => {
-				["equipped", "proficient", "prepared"].forEach(key => {
-					if (itemData?.system?.[key] !== undefined) {
-						delete itemData.system[key];
-					}
-				});
-				foundry.utils.setProperty(itemData, "system.attunement", itemData?.system?.attunement ?? "");
-				foundry.utils.setProperty(itemData, "system.attuned", false);
-				if (itemData.type === "spell") {
-					try {
-						const scroll = await Item.implementation.createScrollFromSpell(itemData);
-						itemData = scroll.toObject();
-					} catch (err) {
-					}
-				}
-				return itemData;
-			},
+            "SOFT_MIGRATIONS": {
+                "1.0.6-1.0.9": {
+                    "ITEM_SIMILARITIES": ["name", "type", "system.container"],
+                    "UNSTACKABLE_ITEM_TYPES": ["container"],
+                    "ITEM_FILTERS": [
+                        { "path": "type", "filters": "background,class,facility,feat,race,spell,subclass" },
+                        { "path": "system.type.value", "filters": "natural" }
+                    ]
+                }
+            },
 		},
         "5.0.0": {
             ...baseConfig,
@@ -369,6 +380,8 @@ Hooks.once("item-piles-ready", async () => {
                 }
             ],
 
+            "ITEM_TRANSFORMER": itemTransformer,
+
             "ITEM_TYPE_HANDLERS": {
                 "GLOBAL": {
                     [game.itempiles.CONSTANTS.ITEM_TYPE_METHODS.IS_CONTAINED]: ({ item }) => {
@@ -379,11 +392,22 @@ Hooks.once("item-piles-ready", async () => {
                 },
                 "container": containerHandlers
             },
+
+            "SOFT_MIGRATIONS": {
+                "1.0.6-1.0.10": {
+                    "ITEM_SIMILARITIES": ["name", "type", "system.container"],
+                    "UNSTACKABLE_ITEM_TYPES": ["container"],
+                    "ITEM_FILTERS": [
+                        { "path": "type", "filters": "background,class,facility,feat,race,spell,subclass" },
+                        { "path": "system.type.value", "filters": "natural" }
+                    ]
+                }
+            },
         }
 	}
 
 	for (const [version, data] of Object.entries(VERSIONS)) {
-		await game.itempiles.API.addSystemIntegration(data, version);
+		game.itempiles.API.addSystemIntegration(data, version);
 	}
 
 });
