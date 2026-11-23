@@ -301,6 +301,25 @@ Hooks.once("item-piles-ready", async () => {
 		},
 	}
 
+	// Coins are kept on the actor and in containers, which are spent after the actor's own coins. Coin items stored
+	// inside containers count as their owner's money. On a merchant, only containers that are hidden and not for sale
+	// hold its money; its other containers are goods sold with their coins.
+	const containerCurrencyHolders = [{
+		"id": "containers",
+		"name": "Containers",
+		"filter": [{ "path": "type", "filters": "container" }]
+	}];
+
+	const coinStores = (path) => [{ "on": "actor" }, { "on": "holder", "holder": "containers", "path": path }];
+
+	const containerCurrencies = baseConfig.CURRENCIES.map(currency => ({ ...currency, "stores": coinStores(currency.data.path) }));
+
+	// Soft migrations give each stored coin its stores, found by its path, and leave a GM's other changes alone.
+	const containerCurrencyStores = baseConfig.CURRENCIES.map(currency => ({
+		"data": { "path": currency.data.path },
+		"stores": coinStores(currency.data.path)
+	}));
+
 	const VERSIONS = {
 
 		"2.4.1": {
@@ -309,15 +328,31 @@ Hooks.once("item-piles-ready", async () => {
 		},
 		"3.1.2": {
 			...baseConfig,
-			"VERSION": "1.0.7",
+			"VERSION": "1.0.7.1",
 			"ITEM_SIMILARITIES": ["name", "type", "system.container"],
 			"UNSTACKABLE_ITEM_TYPES": ["container"],
+			"CURRENCY_HOLDERS": containerCurrencyHolders,
+			"CURRENCIES": containerCurrencies,
+			"SOFT_MIGRATIONS": {
+				"1.0.7-1.0.7.1": {
+					"CURRENCY_HOLDERS": containerCurrencyHolders,
+					"CURRENCIES": containerCurrencyStores
+				}
+			},
 		},
 		"3.3.0": {
 			...baseConfig,
-			"VERSION": "1.0.8",
+			"VERSION": "1.0.8.1",
 			"ITEM_SIMILARITIES": ["name", "type", "system.container"],
 			"UNSTACKABLE_ITEM_TYPES": ["container"],
+			"CURRENCY_HOLDERS": containerCurrencyHolders,
+			"CURRENCIES": containerCurrencies,
+			"SOFT_MIGRATIONS": {
+				"1.0.8-1.0.8.1": {
+					"CURRENCY_HOLDERS": containerCurrencyHolders,
+					"CURRENCIES": containerCurrencyStores
+				}
+			},
 
 			// This function is an optional system handler that specifically transforms an item when it is added to actors
 			"ITEM_TRANSFORMER": async (itemData) => {
@@ -338,7 +373,7 @@ Hooks.once("item-piles-ready", async () => {
 		},
 		"4.0.0": {
 			...baseConfig,
-			"VERSION": "1.0.9",
+			"VERSION": "1.0.9.1",
 			"ITEM_SIMILARITIES": ["name", "type", "system.container"],
 			"UNSTACKABLE_ITEM_TYPES": ["container"],
 			"ITEM_FILTERS": [
@@ -353,20 +388,29 @@ Hooks.once("item-piles-ready", async () => {
 			],
             "ITEM_TRANSFORMER": itemTransformer,
 
+            "CURRENCY_HOLDERS": containerCurrencyHolders,
+            "CURRENCIES": containerCurrencies,
+
             "SOFT_MIGRATIONS": {
-                "1.0.6-1.0.9": {
+                "1.0.9-1.0.9.1": {
+                    "CURRENCY_HOLDERS": containerCurrencyHolders,
+                    "CURRENCIES": containerCurrencyStores
+                },
+                "1.0.6-1.0.9.1": {
                     "ITEM_SIMILARITIES": ["name", "type", "system.container"],
                     "UNSTACKABLE_ITEM_TYPES": ["container"],
                     "ITEM_FILTERS": [
                         { "path": "type", "filters": "background,class,facility,feat,race,spell,subclass" },
                         { "path": "system.type.value", "filters": "natural" }
-                    ]
+                    ],
+                    "CURRENCY_HOLDERS": containerCurrencyHolders,
+                    "CURRENCIES": containerCurrencyStores
                 }
             },
 		},
         "5.0.0": {
             ...baseConfig,
-            "VERSION": "1.0.10",
+            "VERSION": "1.0.13",
             "ITEM_SIMILARITIES": ["name", "type", "system.container"],
             "UNSTACKABLE_ITEM_TYPES": ["container"],
             "ITEM_FILTERS": [
@@ -393,14 +437,31 @@ Hooks.once("item-piles-ready", async () => {
                 "container": containerHandlers
             },
 
+            "CURRENCY_HOLDERS": containerCurrencyHolders,
+            "CURRENCIES": containerCurrencies,
+
             "SOFT_MIGRATIONS": {
-                "1.0.6-1.0.10": {
+                "1.0.10-1.0.13": {
+                    "CURRENCY_HOLDERS": containerCurrencyHolders,
+                    "CURRENCIES": containerCurrencyStores
+                },
+                "1.0.11-1.0.13": {
+                    "CURRENCY_HOLDERS": containerCurrencyHolders,
+                    "CURRENCIES": containerCurrencyStores
+                },
+                "1.0.12-1.0.13": {
+                    "CURRENCY_HOLDERS": containerCurrencyHolders,
+                    "CURRENCIES": containerCurrencyStores
+                },
+                "1.0.6-1.0.13": {
                     "ITEM_SIMILARITIES": ["name", "type", "system.container"],
                     "UNSTACKABLE_ITEM_TYPES": ["container"],
                     "ITEM_FILTERS": [
                         { "path": "type", "filters": "background,class,facility,feat,race,spell,subclass" },
                         { "path": "system.type.value", "filters": "natural" }
-                    ]
+                    ],
+                    "CURRENCY_HOLDERS": containerCurrencyHolders,
+                    "CURRENCIES": containerCurrencyStores
                 }
             },
         }
