@@ -5,7 +5,8 @@ const VERSION = "1.0.14";
 export default function config() {
 	const base = previous();
 
-	// dnd5e 6.0.0 renamed the rarity and "Unknown" localization keys
+	// dnd5e 6.0.0 renamed the rarity and "Unknown" localization keys. Worlds set up before keep their merchant
+	// columns, whose earlier keys resolve through legacy-localization.js.
 	const pileDefaults = {
 		merchantColumns: [
 			base.PILE_DEFAULTS.merchantColumns[0],
@@ -28,13 +29,13 @@ export default function config() {
 		]
 	};
 
-	// Worlds on 5.0.0's version only need the new merchant columns. Worlds that 5.0.0 migrates from get its migration plus the new merchant columns.
+	// Worlds on 5.0.0's version have nothing to change. Worlds that 5.0.0 migrates from get its migration.
 	const migrations = {
-		[`${base.VERSION}-${VERSION}`]: { "PILE_DEFAULTS": pileDefaults }
+		[`${base.VERSION}-${VERSION}`]: {}
 	};
 	for (const [key, migration] of Object.entries(base.SOFT_MIGRATIONS)) {
 		const from = key.split("-")[0];
-		migrations[`${from}-${VERSION}`] = { ...migration, "PILE_DEFAULTS": pileDefaults };
+		migrations[`${from}-${VERSION}`] = migration;
 	}
 
 	return {

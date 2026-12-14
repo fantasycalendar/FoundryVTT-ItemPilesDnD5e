@@ -14,7 +14,6 @@ export const withContainerStores = (currencies) => currencies.map(currency => ({
 	"stores": coinStores(currency.data.path)
 }));
 
-// Soft migrations give each stored coin its stores, found by its path, and leave a GM's other changes alone.
 export const containerStoresMigration = (currencies) => currencies.map(currency => ({
 	"data": {
         "path": currency.data.path

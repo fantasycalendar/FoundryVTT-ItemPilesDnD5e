@@ -4,8 +4,8 @@ import dnd5e_3_3_0 from "./versions/3.3.0.js";
 import dnd5e_4_0_0 from "./versions/4.0.0.js";
 import dnd5e_5_0_0 from "./versions/5.0.0.js";
 import dnd5e_6_0_0 from "./versions/6.0.0.js";
+import { addLegacyMerchantColumnKeys } from "./legacy-localization.js";
 
-// Keyed by the first dnd5e version each configuration applies to. Each file builds on the one before it.
 const VERSIONS = {
 	"2.4.1": dnd5e_2_4_1,
 	"3.1.2": dnd5e_3_1_2,
@@ -14,6 +14,10 @@ const VERSIONS = {
 	"5.0.0": dnd5e_5_0_0,
 	"6.0.0": dnd5e_6_0_0
 };
+
+Hooks.once("i18nInit", () => {
+	if (game.system.id === "dnd5e") addLegacyMerchantColumnKeys();
+});
 
 Hooks.once("item-piles-ready", async () => {
 	for (const [version, config] of Object.entries(VERSIONS)) {
